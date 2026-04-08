@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COVID-19 Symptom Clustering</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+header {
+  background: linear-gradient(135deg, #1e3a5f, #0f172a);
+  padding: 48px 32px 36px;
+  text-align: center;
+  border-bottom: 1px solid #1e293b;
+}
+header h1 { font-size: 2.3rem; color: #60a5fa; margin-bottom: 10px; }
+header p { color: #94a3b8; font-size: 1rem; }
+.badge {
+  display: inline-block; background: #1e40af; color: #bfdbfe;
+  padding: 4px 14px; border-radius: 999px; font-size: 0.8rem; margin-top: 12px;
+}
+
+main { max-width: 1050px; margin: 0 auto; padding: 40px 24px; }
+section { margin-bottom: 48px; }
+section h2 {
+  font-size: 1.35rem; color: #60a5fa; margin-bottom: 16px;
+  padding-bottom: 8px; border-bottom: 1px solid #1e293b;
+}
+section p { color: #cbd5e1; line-height: 1.75; font-size: 0.96rem; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 18px; }
+.card { background: #1e293b; border-radius: 12px; padding: 18px; border-left: 4px solid; }
+.card h3 { font-size: 0.95rem; margin-bottom: 6px; }
+.card p { font-size: 0.84rem; color: #94a3b8; }
+
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+.figures img { width: 100%; border-radius: 12px; border: 1px solid #1e293b; }
+@media (max-width: 650px) { .figures { grid-template-columns: 1fr; } }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 12px; }
+th { background: #1e293b; color: #60a5fa; padding: 9px 10px; text-align: left; }
+td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+tr:hover td { background: #1e293b66; }
+
+.predict-form { background: #1e293b; border-radius: 14px; padding: 28px; margin-top: 12px; }
+.symptom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.toggle-item { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.toggle-item input { width: 18px; height: 18px; accent-color: #3b82f6; cursor: pointer; }
+.toggle-item label { font-size: 0.9rem; color: #cbd5e1; cursor: pointer; }
+
+button {
+  background: #3b82f6; color: white; border: none;
+  border-radius: 8px; padding: 11px 28px; font-size: 1rem; cursor: pointer; transition: background 0.2s;
+}
+button:hover { background: #2563eb; }
+
+#result {
+  margin-top: 20px; padding: 18px 22px; border-radius: 10px;
+  display: none; font-size: 1.1rem; font-weight: 600;
+}
+
+footer { text-align: center; padding: 24px; color: #475569; font-size: 0.82rem; border-top: 1px solid #1e293b; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>COVID-19 Symptom Clustering</h1>
+  <p>Unsupervised Learning — K-Means Algorithm</p>
+  <div class="badge">Dataset: COVID-19 Symptoms &amp; Presence (Kaggle) · 316,800 patients</div>
+</header>
+
+<main>
+  <section>
+    <h2>Project Description</h2>
+    <p>
+      This project clusters <strong>316,800 COVID-19 patients</strong> into 3 groups based on
+      9 symptoms: Fever, Tiredness, Dry Cough, Breathing Difficulty, Sore Throat, Pains,
+      Nasal Congestion, Runny Nose, and Diarrhea. K-Means (K=3) was chosen using the Elbow Method.
+      No severity labels were used during training — the model discovered the groups on its own.
+    </p>
+    <div class="cards" style="margin-top:18px;">
+      <div class="card" style="border-color:#2ecc71">
+        <h3 style="color:#2ecc71">🟢 Mild / Asymptomatic</h3>
+        <p>Few or no symptoms present. Low risk group.</p>
+      </div>
+      <div class="card" style="border-color:#f39c12">
+        <h3 style="color:#f39c12">🟡 Moderate Symptoms</h3>
+        <p>Several symptoms. Monitoring recommended.</p>
+      </div>
+      <div class="card" style="border-color:#e74c3c">
+        <h3 style="color:#e74c3c">🔴 Severe Symptoms</h3>
+        <p>Most symptoms present. Medical attention advised.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>📊 Visualizations</h2>
+    <div class="figures">
+      <img src="/static/elbow.png" alt="Elbow Method">
+      <img src="/static/clusters.png" alt="Cluster Heatmap">
+    </div>
+    <div style="margin-top:16px;">
+      <img src="/static/pca.png" alt="PCA Scatter" style="width:100%;border-radius:12px;border:1px solid #1e293b;">
+    </div>
+  </section>
+
+  <section>
+    <h2>📋 10 Samples from the Dataset</h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            {% for feat in features %}
+            <th>{{ feat }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in samples %}
+          <tr>
+            {% for feat in features %}
+            <td>{{ row[feat] }}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>🔮 Predict Your Cluster</h2>
+    <p style="margin-bottom:18px;">Check all symptoms that apply, then click Predict.</p>
+    <div class="predict-form">
+      <div class="symptom-grid">
+        {% for feat in features %}
+        <div class="toggle-item">
+          <input type="checkbox" id="{{ feat }}" name="{{ feat }}" value="1">
+          <label for="{{ feat }}">{{ feat.replace('-', ' ') }}</label>
+        </div>
+        {% endfor %}
+      </div>
+      <button onclick="predict()">Predict Cluster →</button>
+      <div id="result"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Unsupervised Learning Project &nbsp;|&nbsp; K-Means · K=3 &nbsp;|&nbsp; COVID-19 Symptom Dataset
+</footer>
+
+<script>
+const features = {{ features | tojson }};
+
+async function predict() {
+  const data = {};
+  for (const f of features) {
+    data[f] = document.getElementById(f).checked ? 1 : 0;
+  }
+  const res = await fetch('/predict', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  const json = await res.json();
+  const el = document.getElementById('result');
+  el.style.display = 'block';
+  el.style.background = json.color + '22';
+  el.style.border = '1px solid ' + json.color;
+  el.style.color = json.color;
+  el.textContent = `Cluster ${json.cluster}: ${json.label}`;
+}
+</script>
+</body>
+</html>
